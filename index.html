@@ -20,11 +20,22 @@
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- On a phone's Home Screen the page opens like an app (Data_Forecasts/HOME_SCREEN_STANDARD.md, Josh, 11/2026): its own
+     short name under the icon, no browser bar, MSU maroon while it starts on Android. The manifests come from the export. -->
+<!-- The manifest for the state this visit opens (?state= in the address, else the last state picked, else none), written
+     into the page before the browser reads it: an iPhone keeps the first manifest it finds, so a link swapped later is too
+     late. An icon added on Mississippi then opens Mississippi. pick() keeps it in step when the state changes, for
+     Android. HS_STATES lists the states with a manifest (the export stops if the data has one it lacks). -->
+<script>(() => { const HS_STATES = "al ar az ca co ct dc de fl ga ia id il in ks ky la ma md me mi mn mo ms mt nc nd ne nh nj nm nv ny oh ok or pa ri sc sd tn tx ut va vt wa wi wv wy".split(" "); let st = ""; try { st = (new URLSearchParams(location.search).get("state") || localStorage.getItem("dlfp.st") || "").toLowerCase(); } catch (e) { /* none */ } const l = document.createElement("link"); l.rel = "manifest"; l.href = "manifest-" + st + ".webmanifest"; if (!HS_STATES.includes(st)) l.href = "manifest.webmanifest"; document.head.appendChild(l); })();</script>
+<meta name="apple-mobile-web-app-title" content="Drought">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5d1725" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#6e1d2e" media="(prefers-color-scheme: dark)">
 <!-- Visit counts: GoatCounter, no cookies and no personal data (Josh, 11/2026). It skips localhost. -->
 <!-- Pinned to GoatCounter's versioned script with its integrity hash (security review, 11/25/2026): the browser
      refuses the file if it ever changes, so no outside code can run here. The Watchdog checks the hash daily. -->
 <script data-goatcounter="https://agecontools.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
-<meta name="version" content="56">
+<meta name="version" content="58">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -449,6 +460,41 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
   table.pt th:first-child, table.pt td:first-child { padding-left: 10px; }   /* clear of the selected row's bar */
   .zoombar { top: 14px; right: 14px; }
 }
+/* "Use this tool like an app" tip (HOME_SCREEN_STANDARD.md, Josh, 11/2026): a small card at the top of the
+   page on phones and tablets, never a pop-up. Its rules are in the script at the end. */
+.a2hs { position: relative; margin: 0 0 22px; padding: 4px 4px 4px 14px; border: 1px solid var(--rule); border-left: 4px solid var(--accent);
+  border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.45; }
+.a2hs[hidden], .a2hs [hidden] { display: none; }
+.a2hs p { margin: 0; }
+/* one line on most phones (Josh, 11/28/2026: a slimmer card, so the page's first numbers stay on screen; "app" and "phone",
+   words producers use, not "Home Screen") */
+.a2hs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 36px; }
+.a2hs-row p { font-weight: 600; }
+.a2hs-how { all: unset; cursor: pointer; color: var(--link); text-decoration: underline; font-weight: 600; padding: 3px 0; }
+.a2hs-add { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 6px 14px; border-radius: 999px; }
+.a2hs-how:focus-visible, .a2hs-add:focus-visible, .a2hs-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.a2hs ol { margin: 4px 10px 8px 0; padding-left: 22px; }
+.a2hs li + li { margin-top: 4px; }
+.a2hs-old { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.a2hs-x { all: unset; cursor: pointer; margin-left: auto; width: 32px; height: 36px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--muted); font-size: 22px; line-height: 1; }
+.a2hs-x:hover { color: var(--ink); background: var(--accent-soft); }
+.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+/* a button's icon drawn as a small outlined pill, so the steps show what to look for on screen; not ".key", the chart legend's swatch class, which drew these as a bare line (11/28/2026) */
+.hs-key { display: inline-flex; align-items: center; justify-content: center; min-width: 1.9em; height: 1.55em; padding: 0 .3em;
+  box-sizing: border-box; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14); vertical-align: -0.4em; margin: 0 .1em; }
+.hs-key .ic { vertical-align: 0; }
+@media print { .a2hs { display: none; } }
+/* "New data is out" (HOME_SCREEN_STANDARD.md, 11/2026): shown when the visitor comes back to a page left open and newer
+   data has been published since it loaded. Never reloads by itself: a reload would wipe anything typed on the page. */
+.fresh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 22px; padding: 8px 14px; border-radius: 8px;
+  background: var(--accent-soft); color: var(--ink); border-left: 4px solid var(--accent); font-size: 14px; font-weight: 600; }
+.fresh[hidden] { display: none; }
+.fresh button { all: unset; cursor: pointer; background: var(--accent); color: var(--accent-ink); padding: 4px 14px; border-radius: 999px; }
+.fresh button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media print { .fresh { display: none; } }
+main:focus { outline: none; }   /* the tip's ✕ moves focus to main */
 </style>
 
 <header class="mast">
@@ -489,8 +535,20 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
   </div>
 </nav>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
   <noscript><p class="callout">This page needs JavaScript to show the drought maps and LFP levels.</p></noscript>
+  <!-- Home Screen (HOME_SCREEN_STANDARD.md, Josh, 11/2026): the "New data is out" note, and the tip, shown by
+       the script at the end on phones and tablets only, never once the page is opened from the Home Screen -->
+  <p class="fresh" id="fresh" role="status" hidden><span>New data is out.</span><button type="button" id="fresh-go">Refresh</button></p>
+  <aside class="a2hs" id="a2hs" aria-labelledby="a2hs-lead" hidden>
+    <div class="a2hs-row">
+      <p id="a2hs-lead">Add this app to your phone.</p>
+      <button type="button" class="a2hs-add" id="a2hs-add" hidden>Add to Home Screen</button>
+      <button type="button" class="a2hs-how" id="a2hs-how" aria-expanded="false" aria-controls="a2hs-steps">Show me how</button>
+      <button type="button" class="a2hs-x" id="a2hs-close" aria-label="Close this tip">&times;</button>
+    </div>
+    <ol id="a2hs-steps" hidden></ol>
+  </aside>
   <section class="panel" id="tab-map" role="tabpanel" aria-labelledby="t-map">
     <div>
       <h2>This week's drought: worst category on any part of each county</h2>
@@ -677,6 +735,17 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
             Mitigation Center, <a href="https://agindrought.unl.edu/" target="_blank" rel="noopener">agindrought.unl.edu</a>),
             so the two figures differ.</li>
           <li>County outlines: U.S. Census Bureau, 2024. The maps cover the 48 contiguous states and D.C.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Put this app on your phone</h3>
+        <p>On a phone or tablet you can put this page on your Home Screen. It then opens from its own icon like an app, with no
+          address bar. Nothing is installed from an app store.</p>
+        <ul>
+          <li><b>iPhone or iPad (Safari):</b> tap <span class="hs-key" role="img" aria-label="the three-line button"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7H20M4 12H16M4 17H11"/></svg></span> in the address bar, then Share <span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></span>. On older iPhones, Share is at the bottom of the screen. Then tap <span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8.5v7M8.5 12h7"/></svg></span>
+            Add to Home Screen, <b>not</b> <span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 3.5h10v17l-5-4-5 4z"/></svg></span> Add to “Home” or Add to Bookmarks (if you don't see it, tap View More first, or scroll down), then Add.</li>
+          <li><b>Android (Chrome):</b> tap <span class="hs-key" role="img" aria-label="the three-dot button"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></span> at the top right of Chrome, then Add to Home screen or
+            Install app.</li>
         </ul>
       </div>
     </div>
@@ -1861,6 +1930,9 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
     S.st = st || ""; S.fips = fips || "";
     store.set("st", S.st); store.set("fips", S.fips);
     writeHash();
+    // Home Screen (HOME_SCREEN_STANDARD.md, 11/2026): a new manifest link for this state (Android reads it)
+    { const ml = document.querySelector('link[rel="manifest"]'), want = S.st ? `manifest-${S.st.toLowerCase()}.webmanifest` : "manifest.webmanifest";
+      if (ml && ml.getAttribute("href") !== want) { const nl = document.createElement("link"); nl.rel = "manifest"; nl.href = want; ml.replaceWith(nl); } }
     $("#state").value = S.st;
     if (!S.st) { $("#statesec").hidden = true; fillCounties(); markUSState(); drawTally(); drawLFP(); return; }
     await loadState(S.st);
@@ -1973,7 +2045,11 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
     document.querySelectorAll("a[data-tab]").forEach(a => a.onclick = ev => { ev.preventDefault(); setTab(a.dataset.tab, true); });
     document.querySelectorAll("#tab-about a[data-goto], #tab-cows > div a[data-goto]").forEach(a => a.onclick = ev => { ev.preventDefault();
       setTab("about"); $("#" + a.dataset.goto).scrollIntoView({ block: "start" }); });
-    const h = readHash();
+    // Opened from the Home Screen (HOME_SCREEN_STANDARD.md, 11/2026), the ?state= is the icon's own start address, fixed
+    // when it was added, not a shared link: once the app has a state of its own (picked in the app), that one opens, with
+    // its county. In a browser tab a link still wins over the remembered state (ADDRESS_STANDARD.md rule 4).
+    const FROM_HOME = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    const h = FROM_HOME && store.get("st") ? null : readHash();
     const st = h ? h.st : store.get("st") || "", fips = h ? h.fips : store.get("fips") || "";
     setTab(h ? h.tab : "map");
     pick(US.meta.states[st] ? st : "", US.counties[fips] && stOf(fips) === st ? fips : "", false, true);
@@ -1987,6 +2063,93 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
     $("#asof").textContent = "The drought data didn't load. Try again in a minute.";
     console.error(err);
   });
+})();
+
+// "New data is out" (HOME_SCREEN_STANDARD.md, Josh, 11/2026). A page left open (a Home Screen app above all:
+// iPhone often shows it from memory instead of reloading) can sit on old numbers for days. When the visitor comes back
+// after 10 minutes or more away, the page fetches data/stamp.json, a fingerprint of the data the export writes; if it
+// differs from the one at load, a note offers Refresh. It never reloads by itself, so nothing typed is lost.
+(() => {
+  const note = document.getElementById("fresh"); if (!note) return;
+  const AWAY = 10 * 60 * 1000;
+  const stamp = () => fetch("data/stamp.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => j && j.data).catch(() => null);
+  let base = null, hiddenAt = null;
+  stamp().then(v => { base = v; });
+  document.getElementById("fresh-go").addEventListener("click", () => location.reload());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt === null || Date.now() - hiddenAt < AWAY || !base) return;
+    hiddenAt = null;
+    stamp().then(now => { if (now && now !== base) note.hidden = false; });
+  });
+})();
+
+// "Add this app to your phone" (HOME_SCREEN_STANDARD.md, Josh, 11/2026). On a phone or tablet the tip shows from
+// the first visit until it has shown on three visits or the visitor closes it; never on a computer, never once the page is
+// opened from the Home Screen. A visit is one browser session (reloads don't count). Remembered under this tool's own key,
+// since the tools share one web address and one tool's choice must not hide another's tip. Inside Facebook, the Google
+// app and similar apps, whose browsers can't add to the Home Screen, it says to open the page in Safari or Chrome first. On Android, when
+// Chrome offers to install the page, the tip gets a button that opens Chrome's own prompt.
+(() => {
+  const box = document.getElementById("a2hs"); if (!box) return;
+  const KEY = "drought.homescreen", MAX = 3;
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const standalone = navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some(m => matchMedia(`(display-mode: ${m})`).matches);
+  if (!(ios || android) || standalone) return;
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|TikTok|musical_ly|Line\/|GSA\/|; wv\)/.test(ua) || (ios && !/Safari\//.test(ua));
+  let st = { visits: 0, closed: false };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { /* private window: nothing remembered */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private window */ } };
+  let fresh = true;
+  try { fresh = !sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, "1"); } catch (e) { /* counts each load */ }
+  if (st.closed) return;
+  if (fresh) { st.visits += 1; save(); }
+  if (st.visits > MAX) return;
+  const lead = document.getElementById("a2hs-lead"), how = document.getElementById("a2hs-how"),
+        steps = document.getElementById("a2hs-steps"), add = document.getElementById("a2hs-add");
+  // the buttons drawn as they look on screen (Josh: show the button, don't describe it): current Safari's
+  // three-line button in the address bar, Share, and Chrome's three dots. A drawn button that stands in for words has a
+  // spoken name (role=img); Share's icon only repeats the word beside it, so screen readers skip it.
+  const SHARE = '<span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M8 7l4-4 4 4M7 10H5v11h14V10h-2"/></svg></span>', DOTS = '<span class="hs-key" role="img" aria-label="the three-dot button"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></span>', LINES = '<span class="hs-key" role="img" aria-label="the three-line button"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7H20M4 12H16M4 17H11"/></svg></span>';
+  // Safari's share sheet (Josh, 11/28/2026): Add to Home Screen, a plus in a box, sits in a list under a bookmark button that
+  // Safari labels with the last bookmark folder (Add to "Home", Add to Bookmarks) and that only saves a bookmark, so the step
+  // shows the right icon and names the wrong one. Both only repeat the words beside them, so screen readers skip them.
+  const PLUS = '<span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 8.5v7M8.5 12h7"/></svg></span>', MARK = '<span class="hs-key" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M7 3.5h10v17l-5-4-5 4z"/></svg></span>';
+  if (inApp) {
+    lead.textContent = `To add this app to your phone, open this page in ${ios ? "Safari" : "Chrome"} first.`;
+    how.hidden = true;
+  } else if (ios) {
+    const safari = !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    steps.innerHTML = (safari
+      ? `<li>Tap ${LINES} in Safari's address bar.
+           <span class="a2hs-old">Older iPhones: tap Share ${SHARE} at the bottom of the screen instead, then go to step 3.</span></li>
+         <li>Tap Share ${SHARE}.</li>
+         <li>Tap ${PLUS} Add to Home Screen, <b>not</b> ${MARK} Add to “Home” or Add to Bookmarks. If you don't see it, tap View More first, or scroll down.</li>`
+      : `<li>Tap the Share button ${SHARE} in the address bar or the menu.</li>
+         <li>Tap ${PLUS} Add to Home Screen. If you don't see it, tap View More first, or scroll down.</li>`) +
+      "<li>Tap Add.</li>";
+  } else {
+    steps.innerHTML = `<li>Tap ${DOTS} at the top right of Chrome.</li><li>Tap Add to Home screen or Install app.</li><li>Tap Add or Install.</li>`;
+  }
+  const done = () => { st.closed = true; save(); box.hidden = true; };
+  how.addEventListener("click", () => {
+    const open = steps.hidden; steps.hidden = !open;
+    how.setAttribute("aria-expanded", String(open)); how.textContent = open ? "Hide the steps" : "Show me how";
+  });
+  document.getElementById("a2hs-close").addEventListener("click", () => {
+    done(); const m = document.getElementById("main"); if (m) m.focus({ preventScroll: true });
+  });
+  let offer = null;   // Chrome's install prompt, when it offers one
+  window.addEventListener("beforeinstallprompt", e => { if (inApp) return; e.preventDefault(); offer = e; add.hidden = false; });
+  add.addEventListener("click", async () => {
+    if (!offer) return;
+    const o = offer; offer = null; add.hidden = true;
+    try { o.prompt(); const c = await o.userChoice; if (c && c.outcome === "accepted") done(); } catch (e) { /* the steps still show how */ }
+  });
+  window.addEventListener("appinstalled", done);
+  box.hidden = false;
 })();
 
 // Links between the MSU Extension tools (11/2026; ADDRESS_STANDARD.md). "Share this view" opens the phone's
@@ -2049,6 +2212,18 @@ footer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 1
     if (e.target.closest("#share-view")) count(`${tool}: share`);
     if (e.target.closest(".cs-btn")) count(`${tool}: share chart`);
   });
+  // opened from the Home Screen (HOME_SCREEN_STANDARD.md, 11/2026): one event per launch, once the counter has loaded
+  // (it loads after the page; give up after 10 seconds), so Josh can see whether people use the icons
+  const fromHome = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  let firstOpen = true;
+  try { firstOpen = !sessionStorage.getItem(`${tool}.homeopen`); sessionStorage.setItem(`${tool}.homeopen`, "1"); } catch (e) { /* counts each load */ }
+  if (fromHome && firstOpen) {
+    let tries = 0;
+    const wait = setInterval(() => {
+      if (window.goatcounter && window.goatcounter.count) { clearInterval(wait); count(`${tool}: Home Screen open`); }
+      else if (++tries > 40) clearInterval(wait);
+    }, 250);
+  }
 })();
 </script>
 
