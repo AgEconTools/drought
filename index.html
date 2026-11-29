@@ -35,7 +35,7 @@
 <!-- Pinned to GoatCounter's versioned script with its integrity hash (security review, 11/25/2026): the browser
      refuses the file if it ever changes, so no outside code can run here. The Watchdog checks the hash daily. -->
 <script data-goatcounter="https://agecontools.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
-<meta name="version" content="62">
+<meta name="version" content="63">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -93,8 +93,8 @@ body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--body);
        -webkit-font-smoothing: antialiased; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
-               z-index: 10; background: var(--bg); }
+.topbar { position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+               z-index: 10; background: var(--accent); }   /* maroon behind the clock (11/28/2026); see the note at the end of this style block */
 .wrap { max-width: 1080px; margin: 0 auto;
         padding-left: max(16px, env(safe-area-inset-left, 0px));
         padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -505,8 +505,18 @@ details.method > summary::-webkit-details-marker { display: none; }
 details.method > summary::before { content: "▸ "; }
 details.method[open] > summary::before { content: "▾ "; }
 details.method > :not(summary) { margin-top: 10px; }
+/* The area behind the clock (11/28/2026): Safari paints it from a fixed element at the top of the page, if there is one,
+   else from the body background (the light page color, which it blurred into the maroon header on the project
+   lead's iPhone). It skips ::before and anything 1px tall, so .topbar is a real element at least 6px tall on
+   touch screens, and the sticky tabs stop under it. Desktop is unchanged. */
+@media (pointer: coarse) {
+  .topbar { height: max(6px, env(safe-area-inset-top, 0px)); }
+  .tabs { top: max(6px, env(safe-area-inset-top, 0px)); }
+}
+@media print { .topbar { display: none; } }
 </style>
 
+<div class="topbar" aria-hidden="true"></div>
 <header class="mast">
   <div class="wrap">
     <div>
