@@ -35,7 +35,7 @@
 <!-- Pinned to GoatCounter's versioned script with its integrity hash (security review, 11/25/2026): the browser
      refuses the file if it ever changes, so no outside code can run here. The Watchdog checks the hash daily. -->
 <script data-goatcounter="https://agecontools.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
-<meta name="version" content="60">
+<meta name="version" content="62">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -1678,20 +1678,23 @@ details.method > :not(summary) { margin-top: 10px; }
   const pageLegend = () => [...document.querySelectorAll("#legend li")].map(li => ({ color: li.querySelector(".sw").style.background, text: li.textContent.trim() }));
   let STRIPINFO = null;      // the pasture type the weekly strip on the LFP tab is drawn for
   const cowSpec = h => { const i = h._info, y0 = BEEF.weeks[i.from].slice(0, 4), y1 = US.meta.map_date.slice(0, 4), us = i.who === "U.S.";
-    return { title: `Share of ${i.who} beef cows ${MEASURES[i.measure]}, ${y0 === y1 ? y1 : `${y0}-${y1}`}`,
-      sub: `Percent of ${us ? "U.S." : i.who} beef cows ${MEASURES[i.measure]}, weekly. Each county's beef cows count by the share of its land in ${MEASURE_BTN[i.measure]}${us ? "; 48 contiguous states and D.C." : "."}`,
+    // short titles and subtitles (Josh, 11/28/2026): what and where in the title; the category, how often and the years
+    // below it; the method goes to the footnote
+    return { title: `Share of ${i.who} beef cows ${MEASURES[i.measure].replace(/ \([^)]*\)$/, "")}`,
+      sub: `${MEASURE_BTN[i.measure]}, weekly, ${y0 === y1 ? y1 : `${y0}-${y1}`}`,
       legend: [{ color: "var(--accent)", text: y1 }, ...(y0 === y1 ? [] : [{ color: "var(--area)", text: +y1 - 1 > +y0 ? `${y0}-${+y1 - 1}` : y0 }])],
-      note: "Each week is weighted by the most recent Census of Agriculture at that time.",
+      note: `Each county's beef cows count by the share of its land in ${MEASURE_BTN[i.measure]}${us ? "; 48 contiguous states and D.C" : ""}. Each week is weighted by the most recent Census of Agriculture at that time.`,
       source: shotSource(`beef cows: USDA NASS, Census of Agriculture`) }; };
+  const WORST_NOTE = "Each county shows its worst category on any part of it, the LFP rating, so it can look worse than the official map.";
   // one title rule per chart, keyed by the chart's id: a new chart needs one
   const SHARE_SPECS = {
-    "usmap": () => ({ map: true, title: "Worst drought category on any part of each county, contiguous U.S.",
-      sub: `Weekly U.S. Drought Monitor, the map of ${fmt(US.meta.map_date)}. ${WORST}`, legend: pageLegend() }),
-    "statemap": () => ({ map: true, title: `Worst drought category on any part of each county, ${US.meta.states[S.st]}`,
-      sub: `Weekly U.S. Drought Monitor, the map of ${fmt(US.meta.map_date)}.${S.fips ? ` Outlined: ${cname(S.fips)}.` : ""} ${WORST}`, legend: pageLegend() }),
+    "usmap": () => ({ map: true, title: "Worst drought category by county, contiguous U.S.",
+      sub: `U.S. Drought Monitor, ${fmt(US.meta.map_date)}`, note: WORST_NOTE, legend: pageLegend() }),
+    "statemap": () => ({ map: true, title: `Worst drought category by county, ${US.meta.states[S.st]}`,
+      sub: `U.S. Drought Monitor, ${fmt(US.meta.map_date)}${S.fips ? `; ${cname(S.fips)} outlined` : ""}`, note: WORST_NOTE, legend: pageLegend() }),
     "strip": () => { const p = STRIPINFO;
       return { title: `Worst drought category each week, ${shotPlace()}`,
-        sub: `Weekly U.S. Drought Monitor, ${span(p.from, US.meta.map_date).replace(" – ", " to ")}, against the ${p.yr} LFP grazing period for ${p.t.toLowerCase()}${p.office ? ` (${p.office} FSA office)` : ""}: ${span(p.s, p.e).replace(" – ", " to ")}.`,
+        sub: `${p.yr} LFP grazing period, ${p.t.toLowerCase()}${p.office ? ` (${p.office} FSA office)` : ""}: ${span(p.s, p.e).replace(" – ", " to ")}`,
         legend: pageLegend(),
         note: "Tall bars are weeks inside the grazing period. Middle bars only partly overlap it: they count for D3 or D4 at any time, but not for the 4-week counts. Short bars are outside it.",
         source: shotSource("grazing periods: USDA FSA") }; },
@@ -1765,6 +1768,24 @@ details.method > :not(summary) { margin-top: 10px; }
     const { W, PAD, SCALE } = SHOT, IW = W - 2 * PAD, T = lightTokens();
     await Promise.all(["700 22px Bitter", '400 14px "Public Sans"', '600 14px "Public Sans"'].map(f => document.fonts.load(f))).catch(() => {});
     const parts = [], fam = { title: "Bitter, Georgia, serif", body: '"Public Sans", Arial, sans-serif' };
+    // a picture's title in title case (Josh, 11/28/2026; cattle prices' rule, copied), AP style: every word capitalized but articles, conjunctions and
+    // prepositions of three letters or fewer and "vs.", unless first, last or after a colon; each part of a hyphenated word
+    // ("Break-Even"); numbers, units ("500-600 lb", "550-lb", "$/cwt") and words already capitalized ("USDA") as they are
+    const TC_SMALL = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "off", "on", "per", "to", "up", "via", "vs.", "vs"]);
+    const TC_UNIT = new Set(["lb", "cwt", "head"]);
+    const titleCase = t => {
+      const w = String(t).split(" ");
+      return w.map((word, i) => {
+        const bare = word.replace(/^[("'#$/]+/, "").replace(/[)"',:;.?!]+$/, "").toLowerCase();
+        const edge = i === 0 || i === w.length - 1 || /:$/.test(w[i - 1] || "");
+        if (!edge && TC_SMALL.has(bare)) return word.toLowerCase();
+        return word.split("-").map(part => {
+          const k = part.replace(/^[("'#$/]+/, "").replace(/[)"',:;.?!]+$/, "").toLowerCase();
+          if (/\d/.test(part) || TC_UNIT.has(k)) return part;
+          return part.replace(/[a-z]/i, c => c.toUpperCase());
+        }).join("-");
+      }).join(" ");
+    };
     const lines = (key, text, y, color, weight) => {
       const [font, size, lh] = SHOT_FONT[key];
       for (const ln of wrapText(text, font, IW)) {
@@ -1774,7 +1795,7 @@ details.method > :not(summary) { margin-top: 10px; }
       return y;
     };
     let y = PAD;
-    y = lines("title", spec.title, y, T["--ink"], 700) + 2;
+    y = lines("title", titleCase(spec.title), y, T["--ink"], 700) + 2;
     y = lines("sub", spec.sub, y, T["--ink-2"], 400) + 8;
     // the legend: color squares, in the light colors (the page's own map legend, or the chart's two colors)
     if (spec.legend && spec.legend.length) {
@@ -1883,7 +1904,7 @@ details.method > :not(summary) { margin-top: 10px; }
     const dl = act("Download", () => { const a = htmlEl("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove(); });
     const coarse = matchMedia("(pointer: coarse)").matches;
     const acts = (coarse ? [share, dl, copy] : [copy, dl, share]).filter(Boolean);
-    panel.replaceChildren(htmlEl("img", { class: "cs-img", src: url, alt: `${spec.title.replace(/\.$/, "")}. ${spec.sub}` }),
+    panel.replaceChildren(htmlEl("img", { class: "cs-img", src: url, alt: `${spec.title.replace(/\.$/, "")}. ${spec.sub}${/[.!?]$/.test(spec.sub) ? "" : "."}` }),
       htmlEl("div", { class: "cs-acts" }, [...acts, act("Close", () => { panel._close(); btn.focus(); })]),
       htmlEl("p", { class: "note cs-hint", text: coarse ? "Or press and hold the picture to save or copy it." : "Or right-click the picture to copy or save it." }), msg);
     panel.hidden = false; btn.setAttribute("aria-expanded", "true");
